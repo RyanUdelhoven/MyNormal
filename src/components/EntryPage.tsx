@@ -26,10 +26,11 @@ export function EntryPage({
   const [newSchedule, setNewSchedule] = useState(M.schedule());
   const [error, setError] = useState("");
   const previous = useRef(state.settings);
-  const saved = state.entries.find((e) => e.date === day);
+  const [editingId, setEditingId] = useState<string>();
   function fill(d: string) {
     setDay(d);
     const e = state.entries.find((e) => e.date === d);
+    setEditingId(e?.id);
     setDraft(
       Object.fromEntries(
         state.metrics.map((m) => [
@@ -116,13 +117,19 @@ export function EntryPage({
       }
       if (!Object.keys(values).length)
         throw Error("Add at least one measurement.");
-      await submit([{ id: saved?.id ?? M.id(), date: day, values }], ms, () => {
+      await submit([{ id: editingId ?? M.id(), date: day, values }], ms, () => {
         setDraft({});
         setAdding(false);
         setName("");
         setNewValue("");
         setInputUnits({});
-        onSubmitted();
+        setNewUnit("in");
+        setNewSchedule(M.schedule());
+        if (day === M.localDate()) onSubmitted();
+        else {
+          setEditingId(undefined);
+          setDay(M.addDays(day, 1));
+        }
       });
     } catch (e) {
       setError((e as Error).message);
