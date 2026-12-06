@@ -67,10 +67,9 @@ test("New entry combines labels with larger inputs, places Add beside date, and 
   await input.fill("181");
   await page.getByRole("button", { name: "Submit", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Saved 1 entry");
-  await expect(
-    page.getByRole("button", { name: "Days YoY", exact: true }),
-  ).toHaveClass("selected");
-  await page.getByRole("button", { name: "New entry", exact: true }).click();
+  await expect(page.getByLabel("Effective date")).toHaveValue("2026-11-02");
+  await expect(input).toBeVisible();
+  await expect(input).toHaveValue("");
   await expect(
     history.getByRole("cell", { name: "181.00 lb", exact: true }),
   ).toBeVisible();
