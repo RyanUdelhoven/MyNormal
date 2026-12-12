@@ -89,6 +89,38 @@ test("Days YoY covers seven calendar days per selected week", async ({
   await expect(page.locator(".data-details summary")).toContainText("14 dates");
 });
 
+test("Days YoY defaults to separate years and can show historical deviation", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "Trends", exact: true }).click();
+  const toggle = page.getByRole("switch", {
+    name: "Show historical average and standard deviation",
+  });
+  const ahead = page.getByRole("spinbutton", { name: "Weeks ahead" });
+  await expect(toggle).not.toBeChecked();
+  expect((await toggle.boundingBox())!.x).toBeGreaterThan(
+    (await ahead.boundingBox())!.x,
+  );
+  await page.locator(".data-details summary").click();
+  await expect(page.locator(".comparison-stats")).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: /^\d{4}$/ })).toHaveCount(
+    3,
+  );
+
+  await toggle.check();
+  await expect(page.getByText("Past 2 year average")).toBeVisible();
+  await expect(
+    page.getByRole("columnheader", { name: "Std. dev." }),
+  ).toBeVisible();
+  await expect(page.locator(".comparison-stats")).toHaveCount(0);
+
+  await toggle.uncheck();
+  await expect(page.locator(".comparison-stats")).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: /^\d{4}$/ })).toHaveCount(
+    3,
+  );
+});
+
 test("Weeks ahead extends the chart and resets invalid drafts", async ({
   page,
 }) => {

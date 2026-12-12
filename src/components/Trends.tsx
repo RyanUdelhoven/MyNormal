@@ -1,5 +1,5 @@
 import "../minimal-toggle.css";
-import { useState, useEffect, useRef } from "react";
+import { Fragment, useState, useEffect, useRef } from "react";
 import * as M from "../model";
 import type { CommitRange, RangeKey } from "../types";
 import {
@@ -25,6 +25,7 @@ export function Trends({
   commitRange: CommitRange;
 }) {
   const [mode, setMode] = useState<Mode>("Days YoY");
+  const [showDeviation, setShowDeviation] = useState(false);
   const [selection, setSelection] = useState<string>();
   const [weekComparison, setWeekComparison] = useState<"weeks" | "years">(
     "weeks",
@@ -111,17 +112,20 @@ export function Trends({
   const stat = (n: number | undefined) => M.format(state, metric, n);
   const goal = state.goals.find((goal) => goal.metricId === metric.id);
   const goalLabel = goal ? `Goal: ${stat(goal.target)}` : undefined;
+  const isDaysYoY = mode === "Days YoY";
+  const showSeparateYears = isDaysYoY && !showDeviation;
+  const showHistoricalStats =
+    mode === "Week flow" ||
+    mode === "Year flow" ||
+    (isDaysYoY && showDeviation);
   const axisFactor = M.factor(M.displayUnit(state, metric));
   const axis = chooseYAxis(
     [
-      ...points.flatMap((p) => [
-        p.actual,
-        p.average,
-        p.previous,
-        p.older,
-        p.low,
-        p.high,
-      ]),
+      ...points.flatMap((p) =>
+        showSeparateYears
+          ? [p.actual, p.previous, p.older]
+          : [p.actual, p.average, p.low, p.high],
+      ),
       goal?.target,
     ]
       .filter((v): v is number => v !== undefined)
@@ -130,50 +134,48 @@ export function Trends({
   );
   const yTicks = axis.ticks.map((v) => v * axisFactor);
 
-  const isFlow = mode === "Week flow" || mode === "Year flow";
   const first = observed[0],
     last = observed[observed.length - 1];
-  const series =
-    mode === "Days YoY"
-      ? [
-          {
-            key: "actual",
-            label: String(new Date().getFullYear()),
-            color: "var(--color-chart-current)",
-          },
-          {
-            key: "previous",
-            label: String(new Date().getFullYear() - 1),
-            color: "var(--color-chart-comparison)",
-          },
-          {
-            key: "older",
-            label: String(new Date().getFullYear() - 2),
-            color: "var(--color-chart-range)",
-          },
-        ]
-      : [
-          {
-            key: "actual",
-            label: "Current",
-            color: "var(--color-chart-current)",
-          },
-          ...(isFlow
-            ? [
-                {
-                  key: "average",
-                  label: "Historical average",
-                  color: "var(--color-chart-comparison)",
-                },
-                {
-                  key: "low",
-                  label: "±1 Std. dev.",
-                  color: "var(--color-chart-range)",
-                },
-                { key: "high", label: "", color: "var(--color-chart-range)" },
-              ]
-            : []),
-        ];
+  const series = showSeparateYears
+    ? [
+        {
+          key: "actual",
+          label: String(new Date().getFullYear()),
+          color: "var(--color-chart-current)",
+        },
+        {
+          key: "previous",
+          label: String(new Date().getFullYear() - 1),
+          color: "var(--color-chart-comparison)",
+        },
+        {
+          key: "older",
+          label: String(new Date().getFullYear() - 2),
+          color: "var(--color-chart-range)",
+        },
+      ]
+    : [
+        {
+          key: "actual",
+          label: "Current",
+          color: "var(--color-chart-current)",
+        },
+        ...(showHistoricalStats
+          ? [
+              {
+                key: "average",
+                label: "Historical average",
+                color: "var(--color-chart-comparison)",
+              },
+              {
+                key: "low",
+                label: "±1 Std. dev.",
+                color: "var(--color-chart-range)",
+              },
+              { key: "high", label: "", color: "var(--color-chart-range)" },
+            ]
+          : []),
+      ];
   return (
     <>
       <div className="tabs">
@@ -193,7 +195,11 @@ export function Trends({
         <h2 id="trend-title" className="sr-only">
           {mode}
         </h2>
-        <div className="chart-controls">
+        <div
+          className={
+            isDaysYoY ? "chart-controls days-yoy-controls" : "chart-controls"
+          }
+        >
           <label>
             Metric
             <select
@@ -228,71 +234,91 @@ export function Trends({
             (rangeKey) => {
               const rangeMinimum = rangeKey === "ahead" ? 0 : minimum;
               return (
-                <label key={rangeKey}>
-                  {rangeKey === "ahead"
-                    ? "Weeks ahead"
-                    : mode === "Days YoY"
-                      ? "Weeks past"
-                      : mode === "Previous weekdays"
-                        ? "Weeks covered"
-                        : mode === "Week flow"
-                          ? comparingYears
-                            ? "Previous years"
-                            : "Previous weeks"
-                          : "Previous years"}
-                  <input
-                    key={rangeKey}
-                    type="number"
-                    min={rangeMinimum}
-                    max={maximum}
-                    step={1}
-                    value={comparingYears ? yearDraft : drafts[rangeKey]}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      if (comparingYears) {
-                        setYearDraft(raw);
+                <Fragment key={rangeKey}>
+                  <label>
+                    {rangeKey === "ahead"
+                      ? "Weeks ahead"
+                      : mode === "Days YoY"
+                        ? "Weeks past"
+                        : mode === "Previous weekdays"
+                          ? "Weeks covered"
+                          : mode === "Week flow"
+                            ? comparingYears
+                              ? "Previous years"
+                              : "Previous weeks"
+                            : "Previous years"}
+                    <input
+                      key={rangeKey}
+                      type="number"
+                      min={rangeMinimum}
+                      max={maximum}
+                      step={1}
+                      value={comparingYears ? yearDraft : drafts[rangeKey]}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (comparingYears) {
+                          setYearDraft(raw);
+                          const n = Number(raw);
+                          if (
+                            raw.trim() &&
+                            Number.isInteger(n) &&
+                            n >= 1 &&
+                            n <= 100
+                          )
+                            setYearCount(n);
+                          return;
+                        }
+                        setDrafts((current) => ({
+                          ...current,
+                          [rangeKey]: raw,
+                        }));
                         const n = Number(raw);
                         if (
                           raw.trim() &&
                           Number.isInteger(n) &&
-                          n >= 1 &&
-                          n <= 100
-                        )
-                          setYearCount(n);
-                        return;
-                      }
-                      setDrafts((current) => ({ ...current, [rangeKey]: raw }));
-                      const n = Number(raw);
-                      if (
-                        raw.trim() &&
-                        Number.isInteger(n) &&
-                        n >= rangeMinimum &&
-                        n <= maximum
-                      ) {
-                        setValidRanges((current) => ({
+                          n >= rangeMinimum &&
+                          n <= maximum
+                        ) {
+                          setValidRanges((current) => ({
+                            ...current,
+                            [rangeKey]: n,
+                          }));
+                          requested.current[rangeKey] = n;
+                          void commitRange(rangeKey, n);
+                        }
+                      }}
+                      onFocus={() => {
+                        if (!comparingYears) focused.current = rangeKey;
+                      }}
+                      onBlur={() => {
+                        if (comparingYears) {
+                          setYearDraft(String(yearCount));
+                          return;
+                        }
+                        focused.current = undefined;
+                        setDrafts((current) => ({
                           ...current,
-                          [rangeKey]: n,
+                          [rangeKey]: String(validRanges[rangeKey]),
                         }));
-                        requested.current[rangeKey] = n;
-                        void commitRange(rangeKey, n);
-                      }
-                    }}
-                    onFocus={() => {
-                      if (!comparingYears) focused.current = rangeKey;
-                    }}
-                    onBlur={() => {
-                      if (comparingYears) {
-                        setYearDraft(String(yearCount));
-                        return;
-                      }
-                      focused.current = undefined;
-                      setDrafts((current) => ({
-                        ...current,
-                        [rangeKey]: String(validRanges[rangeKey]),
-                      }));
-                    }}
-                  />
-                </label>
+                      }}
+                    />
+                  </label>
+                  {rangeKey === "ahead" && (
+                    <label className="days-comparison min-toggle small">
+                      ±1 SD
+                      <span>
+                        <input
+                          type="checkbox"
+                          role="switch"
+                          aria-label="Show historical average and standard deviation"
+                          checked={showDeviation}
+                          onChange={(e) => setShowDeviation(e.target.checked)}
+                        />
+                        <i aria-hidden="true" />
+                      </span>
+                    </label>
+                  )}
+                </Fragment>
               );
             },
           )}
@@ -312,20 +338,22 @@ export function Trends({
             </label>
           )}
         </div>
-        {isFlow ? (
+        {showHistoricalStats ? (
           <div className="stats">
             <div>
               <span>
                 {mode === "Week flow"
                   ? "Last 7 day average"
-                  : "Last 12 month average"}
+                  : isDaysYoY
+                    ? "Selected period average"
+                    : "Last 12 month average"}
               </span>
               <strong>{stat(actualMean)}</strong>
               <small>Std. dev. {stat(actualSD)}</small>
             </div>
             <div>
               <span>
-                Past {count}{" "}
+                Past {isDaysYoY ? 2 : count}{" "}
                 {mode === "Week flow" && !comparingYears ? "week" : "year"}{" "}
                 average
               </span>
@@ -364,7 +392,7 @@ export function Trends({
             </div>
           </div>
         )}
-        {mode === "Days YoY" && (
+        {showSeparateYears && (
           <div className="comparison-stats">
             {["previous", "older"].map((k, i) => {
               const vs = points.flatMap((p) =>
@@ -496,14 +524,14 @@ export function Trends({
               <tr>
                 <th>{mode === "Week flow" ? "Day" : "Date"}</th>
                 <th>
-                  {mode === "Days YoY" ? new Date().getFullYear() : "Actual"}
+                  {showSeparateYears ? new Date().getFullYear() : "Actual"}
                 </th>
-                {mode === "Days YoY" ? (
+                {showSeparateYears ? (
                   <>
                     <th>{new Date().getFullYear() - 1}</th>
                     <th>{new Date().getFullYear() - 2}</th>
                   </>
-                ) : isFlow ? (
+                ) : showHistoricalStats ? (
                   <>
                     <th>Average</th>
                     <th>Std. dev.</th>
@@ -522,12 +550,12 @@ export function Trends({
                       : p.date}
                   </td>
                   <td>{stat(p.actual)}</td>
-                  {mode === "Days YoY" ? (
+                  {showSeparateYears ? (
                     <>
                       <td>{stat(p.previous)}</td>
                       <td>{stat(p.older)}</td>
                     </>
-                  ) : isFlow ? (
+                  ) : showHistoricalStats ? (
                     <>
                       <td>{stat(p.average)}</td>
                       <td>{stat(p.deviation)}</td>
