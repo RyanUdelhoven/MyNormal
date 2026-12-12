@@ -54,12 +54,34 @@ export function chartData(
           ? get(`${y}-${day.slice(5)}`)
           : undefined;
       };
+      const actual = get(day);
+      const previous = prev(1);
+      const older = prev(2);
+      const history = [previous, older].filter((v) => v !== undefined);
+      const average = mean(history);
+      const deviation = sd(history);
+      if (actual !== undefined) {
+        actualRaw.push(actual);
+        if (day < today) actualEligible.push(actual);
+      }
+      historyRaw.push(...history);
+      historyEligible.push(...history);
       output.push({
         date: day,
         label: day.slice(5),
-        actual: get(day),
-        previous: prev(1),
-        older: prev(2),
+        actual,
+        previous,
+        older,
+        average,
+        deviation,
+        low:
+          average === undefined || deviation === undefined
+            ? undefined
+            : average - deviation,
+        high:
+          average === undefined || deviation === undefined
+            ? undefined
+            : average + deviation,
       });
     }
   }
