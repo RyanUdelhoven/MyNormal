@@ -99,6 +99,8 @@ test("Trends statistics and graph fit desktop and mobile viewports", async ({
             .boundingBox();
           expect(rangeBox!.y).toBeGreaterThanOrEqual(metricBox!.y);
           expect(comparison!.width).toBeLessThanOrEqual(viewport.width);
+        } else if (mode === "Days YoY" && viewport.width <= 600) {
+          expect(rangeBox!.y).toBeGreaterThanOrEqual(metricBox!.y);
         } else {
           expect(Math.abs(metricBox!.y - rangeBox!.y)).toBeLessThan(4);
         }

@@ -244,14 +244,24 @@ it("Days YoY interprets its range as whole weeks with matching prior-year dates"
     { id: "previous", date: "2025-11-02", values: { weight: 85 } },
     { id: "older", date: "2024-11-02", values: { weight: 80 } },
   ];
-  const one = chartData(s, s.metrics[0], "Days YoY", 1, 0, "2026-11-08").points;
+  const result = chartData(s, s.metrics[0], "Days YoY", 1, 0, "2026-11-08");
+  const one = result.points;
+  expect(result.actualMean).toBe(90);
+  expect(result.historyMean).toBe(82.5);
+  expect(result.historySD).toBe(2.5);
   expect(one).toHaveLength(7);
   expect(one[0]).toMatchObject({
     date: "2026-11-02",
     actual: 90,
     previous: 85,
     older: 80,
+    average: 82.5,
+    deviation: 2.5,
+    low: 80,
+    high: 85,
   });
+  expect(one[1].average).toBeUndefined();
+  expect(one[1].low).toBeUndefined();
   expect(one.at(-1)?.date).toBe("2026-11-08");
   const two = chartData(s, s.metrics[0], "Days YoY", 2, 0, "2026-11-08").points;
   expect(two).toHaveLength(14);
@@ -336,6 +346,9 @@ it("Days YoY shows prior years ahead of today without future measurements", () =
     actual: undefined,
     previous: 85,
     older: 80,
+    average: 82.5,
+    low: 80,
+    high: 85,
   });
   expect(
     points
