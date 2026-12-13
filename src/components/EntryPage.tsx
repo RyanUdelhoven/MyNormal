@@ -6,11 +6,13 @@ import { DecimalInput, fractionLength } from "./DecimalInput";
 import { EntryHistory } from "./EntryHistory";
 import { ScheduleEditor } from "./ScheduleEditor";
 export function EntryPage({
+  active,
   state,
   submit,
   busy,
   onSubmitted,
 }: {
+  active: boolean;
   state: M.State;
   submit: Submit;
   busy: boolean;
@@ -26,6 +28,11 @@ export function EntryPage({
   const [newSchedule, setNewSchedule] = useState(M.schedule());
   const [error, setError] = useState("");
   const previous = useRef(state.settings);
+  const weightId = state.metrics.find((metric) => metric.kind === "weight")?.id;
+  useEffect(() => {
+    if (active && weightId)
+      document.getElementById(`value-${weightId}`)?.focus();
+  }, [active, weightId]);
   const [editingId, setEditingId] = useState<string>();
   function fill(d: string) {
     setDay(d);

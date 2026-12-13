@@ -271,6 +271,7 @@ function App() {
             )}
             <div hidden={tab !== "New entry"}>
               <EntryPage
+                active={tab === "New entry"}
                 state={state}
                 submit={submit}
                 busy={busy}

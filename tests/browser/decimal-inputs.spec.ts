@@ -1,5 +1,18 @@
 import { test, expect } from "./fixtures";
 import { schedule, localDate, canonical } from "../../src/model";
+
+test("Weight receives focus on load and returning to New entry", async ({
+  page,
+}) => {
+  const weight = page.getByRole("textbox", { name: "Weight", exact: true });
+  await expect(weight).toBeFocused();
+  await page.keyboard.type("180");
+  await page.getByRole("button", { name: "Trends" }).click();
+  await page.getByRole("button", { name: "New entry" }).click();
+  await expect(weight).toBeFocused();
+  await expect(weight).toHaveValue("180");
+});
+
 test("entry decimal points align across precision, integers, mobile, and history edits", async ({
   page,
   request,
