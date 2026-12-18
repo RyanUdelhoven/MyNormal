@@ -29,10 +29,11 @@ export function EntryPage({
   const [error, setError] = useState("");
   const previous = useRef(state.settings);
   const weightId = state.metrics.find((metric) => metric.kind === "weight")?.id;
+  const [weightFocusRequest, requestWeightFocus] = useState(0);
   useEffect(() => {
     if (active && weightId)
       document.getElementById(`value-${weightId}`)?.focus();
-  }, [active, weightId]);
+  }, [active, weightId, weightFocusRequest]);
   const [editingId, setEditingId] = useState<string>();
   function fill(d: string) {
     setDay(d);
@@ -136,6 +137,7 @@ export function EntryPage({
         else {
           setEditingId(undefined);
           setDay(M.addDays(day, 1));
+          requestWeightFocus((count) => count + 1);
         }
       });
     } catch (e) {
