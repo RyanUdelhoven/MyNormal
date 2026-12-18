@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { schedule, localDate, canonical } from "../../src/model";
+import { schedule, localDate, addDays, canonical } from "../../src/model";
 
 test("Weight receives focus on load and returning to New entry", async ({
   page,
@@ -11,6 +11,27 @@ test("Weight receives focus on load and returning to New entry", async ({
   await page.getByRole("button", { name: "New entry" }).click();
   await expect(weight).toBeFocused();
   await expect(weight).toHaveValue("180");
+});
+
+test("saving yesterday refocuses Weight for today, then saving today opens Trends", async ({
+  page,
+}) => {
+  const date = page.getByLabel("Effective date");
+  const today = await date.inputValue();
+  const weight = page.getByRole("textbox", { name: "Weight", exact: true });
+  const submit = page.getByRole("button", { name: "Submit", exact: true });
+  await date.fill(addDays(today, -1));
+  await weight.fill("180");
+  await submit.click();
+  await expect(date).toHaveValue(today);
+  await expect(weight).toHaveValue("");
+  await expect(weight).toBeFocused();
+  await page.keyboard.type("181");
+  await expect(weight).toHaveValue("181");
+  await submit.click();
+  await expect(
+    page.getByRole("heading", { name: "Trends", exact: true }),
+  ).toBeVisible();
 });
 
 test("entry decimal points align across precision, integers, mobile, and history edits", async ({
