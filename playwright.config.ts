@@ -18,6 +18,7 @@ export default defineConfig({
         url: "http://127.0.0.1:3101/health",
         env: {
           PORT: "3101",
+          DATASET_MODE: "demo",
           DB_PATH: `/tmp/mynormal-browser-${process.pid}.sqlite`,
           MYNORMAL_TEST: "1",
         },

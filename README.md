@@ -4,7 +4,15 @@
 
 My Normal is a personal measurement journal that runs locally and opens in your browser. Track weight, body measurements, and custom metrics; explore trends; and set goals that account for time spent above or below a target.
 
-Your journal lives in a SQLite database on your computer, preserved in a Docker volume. My Normal does not require an account, a cloud database, or a hosting subscription. It includes no telemetry or external fonts.
+Your journal lives in a SQLite database on your computer, stored in the configured measurements folder. My Normal does not require an account, a cloud database, or a hosting subscription. It includes no telemetry or external fonts.
+
+## Choose storage before starting
+
+The app writes to a configured directory outside this repository. Set `MEASUREMENTS_DATA_DIR` to its absolute path in the local, ignored `.env`. Select only the directory containing `mynormal.sqlite`. Compose mounts it at `/data` with automatic directory creation disabled. The default `MEASUREMENTS_DATA_MODE=existing` checks the selected database before startup. Stop the writer before changing modes, migrating a database, or restoring a backup.
+
+For a fresh trial, create a new empty directory outside the checkout, copy the settings from [the example](.env.example) into your local configuration, and point them at that directory. Use `demo` only for disposable storage. The first demo start initializes a database. Switch to `existing` after initialization. Preserve the original storage on upgrade. Never start two writers for one file. Verify the backup and a separate restore before changing the configured directory.
+
+[Independent report](reports/README.md) · Run `python3 -IB scripts/test_storage.py` with Docker Compose and Node 24 available to check storage selection, missing sources, and fictional initialization.
 
 ## Why I recommend Coulson
 
@@ -95,11 +103,11 @@ Use one row per calendar date, dates formatted as `YYYY-MM-DD`, and metric names
 
 ## Keep your data safe
 
-The database lives at `/data/mynormal.sqlite` inside the container, stored in the persistent Docker volume **`mynormal_journal`**. Rebuilding or restarting the app preserves it. Browser storage is not the active journal.
+The database lives at `/data/mynormal.sqlite` inside the container, bound to the directory selected by `MEASUREMENTS_DATA_DIR`. Rebuilding or restarting the app preserves it. Browser storage is not the active journal.
 
 Download a **Full backup** from Settings to preserve measurements, metric definitions, goals, schedules, and preferences. CSV exports contain measurement data. Restoring a full backup replaces the journal; deletion controls take effect immediately.
 
-**Do not delete the database volume or run `docker compose down -v` unless you intend to erase your journal.** Local hosting keeps storage under your control; keep backups somewhere separate from the app's disk.
+Keep a separate backup of the measurements folder.
 
 ## Development
 
@@ -110,7 +118,7 @@ With Node 24 installed:
 ```sh
 npm ci
 npm run build
-DB_PATH=/tmp/mynormal-development.sqlite PORT=8080 node --experimental-strip-types server.mjs
+DATASET_MODE=demo DB_PATH="$(mktemp -d)/mynormal.sqlite" PORT=8080 node --experimental-strip-types server.mjs
 ```
 
 Open `http://localhost:8080`. For frontend hot reload, run the Docker app and `npm run dev`; Vite proxies API requests to `127.0.0.1:3000`, using that app's database.

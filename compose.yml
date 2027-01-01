@@ -5,9 +5,13 @@ services:
     ports:
       - "127.0.0.1:3000:8080"
     volumes:
-      - journal:/data
+      - type: bind
+        source: "${MEASUREMENTS_DATA_DIR:?Choose an existing dataset directory in .env}"
+        target: /data
+        bind:
+          create_host_path: false
     init: true
+    environment:
+      DATASET_MODE: "${MEASUREMENTS_DATA_MODE:-existing}"
     security_opt:
       - no-new-privileges:true
-volumes:
-  journal:
