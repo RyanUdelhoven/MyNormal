@@ -10,7 +10,8 @@ import {
 } from "node:fs";
 import { dirname, resolve, extname } from "node:path";
 import { validateState } from "./src/model.ts";
-const dbPath = process.env.DB_PATH ?? "/data/mynormal.sqlite";
+import { datasetPath } from "./scripts/verify-storage.mjs";
+const dbPath = datasetPath();
 mkdirSync(dirname(dbPath), { recursive: true });
 const db = new DatabaseSync(dbPath);
 db.exec(

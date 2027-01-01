@@ -23,6 +23,7 @@ test("requested history appears in a new database and survives reload", async ({
       env: {
         ...process.env,
         PORT: String(port),
+        DATASET_MODE: "demo",
         DB_PATH: join(directory, "journal.sqlite"),
         MYNORMAL_TEST: "1",
       },

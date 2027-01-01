@@ -16,6 +16,7 @@ COPY --from=build /app/dist ./dist
 COPY src/model.ts ./src/model.ts
 COPY server.mjs migrations.mjs ./
 COPY data/MyNormal-demo.json ./data/MyNormal-demo.json
+COPY scripts/verify-storage.mjs ./scripts/
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=3s --start-period=5s CMD wget -q -O /dev/null http://127.0.0.1:8080/health || exit 1

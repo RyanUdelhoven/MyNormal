@@ -7,3 +7,11 @@ playwright-report
 tests
 *.log
 README.md
+
+# Keep private inputs out of the build context
+Records/
+backups/
+data/*
+!data/MyNormal-demo.json
+*.db*
+*.sqlite*
